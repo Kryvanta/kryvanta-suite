@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Keep in sync with SuiteColors.kt; SuiteColorsTest fails if they differ. -->
+<resources>
+    <color name="suite_bg">#09090B</color>
+    <color name="suite_nav_bg">#0E0E11</color>
+    <color name="suite_surface">#151518</color>
+    <color name="suite_surface_elevated">#222226</color>
+    <color name="suite_surface_interactive">#2B2B31</color>
+    <color name="suite_surface_selected">#220A84FF</color>
+    <color name="suite_border">#28282E</color>
+    <color name="suite_border_medium">#35353D</color>
+    <color name="suite_divider">#202026</color>
+    <color name="suite_accent">#0A84FF</color>
+    <color name="suite_accent_bright">#409CFF</color>
+    <color name="suite_on_accent">#FFFFFF</color>
+    <color name="suite_text_primary">#FFFFFF</color>
+    <color name="suite_text_muted">#A1A1AA</color>
+    <color name="suite_text_subtle">#71717A</color>
+    <color name="suite_success">#22C55E</color>
+    <color name="suite_success_bg">#2222C55E</color>
+    <color name="suite_warn">#F59E0B</color>
+    <color name="suite_error">#EF4444</color>
+</resources>
