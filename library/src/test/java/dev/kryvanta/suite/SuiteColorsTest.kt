@@ -25,7 +25,7 @@ class SuiteColorsTest {
     @Test
     fun xmlAndConstantsMatch() {
         val xml = xmlColors()
-        assertEquals(21, xml.size)
+        assertEquals(24, xml.size)
         for ((name, value) in xml) {
             val field = SuiteColors::class.java.getField(fieldName(name))
             assertEquals(name, value, field.getInt(null))

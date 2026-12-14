@@ -9,11 +9,14 @@ object SuiteColors {
     const val SurfaceElevated = 0xFF222226.toInt()
     const val SurfaceInteractive = 0xFF2B2B31.toInt()
     const val SurfaceSelected = 0x220A84FF
+    const val GlassSurface = 0xD912141A.toInt()
+    const val GlassBorder = 0x22FFFFFF
     const val Border = 0xFF28282E.toInt()
     const val BorderMedium = 0xFF35353D.toInt()
     const val Divider = 0xFF202026.toInt()
     const val Accent = 0xFF0A84FF.toInt()
     const val AccentBright = 0xFF409CFF.toInt()
+    const val AccentBg = 0x240A84FF
     const val OnAccent = 0xFFFFFFFF.toInt()
     const val TextPrimary = 0xFFFFFFFF.toInt()
     const val TextMuted = 0xFFA1A1AA.toInt()

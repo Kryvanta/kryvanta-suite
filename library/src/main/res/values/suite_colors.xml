@@ -7,11 +7,14 @@
     <color name="suite_surface_elevated">#222226</color>
     <color name="suite_surface_interactive">#2B2B31</color>
     <color name="suite_surface_selected">#220A84FF</color>
+    <color name="suite_glass_surface">#D912141A</color>
+    <color name="suite_glass_border">#22FFFFFF</color>
     <color name="suite_border">#28282E</color>
     <color name="suite_border_medium">#35353D</color>
     <color name="suite_divider">#202026</color>
     <color name="suite_accent">#0A84FF</color>
     <color name="suite_accent_bright">#409CFF</color>
+    <color name="suite_accent_bg">#240A84FF</color>
     <color name="suite_on_accent">#FFFFFF</color>
     <color name="suite_text_primary">#FFFFFF</color>
     <color name="suite_text_muted">#A1A1AA</color>
