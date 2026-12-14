@@ -1,6 +1,6 @@
 # Kryvanta Suite
 
-Shared Android code for the Kryvanta apps (Trilith, Virexon, Lunixis, Olyvexis):
+Shared Android code for the Kryvanta apps (Lunixis, Olyvexis):
 
 - `UpdateClient`: finds the latest GitHub release (API, then the `releases/latest` redirect when the API is rate limited) and downloads its APK, refusing non-HTTPS redirects.
 - `Versions.isNewer`: compares dotted version names.

@@ -6,6 +6,7 @@ import android.os.Looper
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 
@@ -43,16 +44,25 @@ class UpdateClient @JvmOverloads constructor(
         }
     }
 
-    /** Downloads [release]'s APK into [dir] as `<apkPrefix>-<version>.apk`, removing older APKs there first. */
+    /**
+     * Downloads [release]'s APK into [dir] as `<apkPrefix>-<version>.apk`, removing older APKs there first.
+     * When [Release.sha256] is set, a file with a different digest is deleted and reported as failed.
+     */
     fun download(release: Release, dir: File, listener: DownloadListener) {
-        val apkUrl = requireNotNull(release.apk) { "Release ${release.version} has no APK" }
+        val apkUrl = release.apk?.takeIf { it.isNotBlank() }
+        if (apkUrl == null) {
+            callbacks.execute { listener.onFailed("Release ${release.version} has no APK") }
+            return
+        }
         background.execute {
             dir.mkdirs()
             dir.listFiles()?.forEach { if (it.name.endsWith(".apk") || it.name.endsWith(".part")) it.delete() }
             val part = File(dir, "$apkPrefix-${release.version}.apk.part")
             val apk = File(dir, "$apkPrefix-${release.version}.apk")
             try {
-                fetch(apkUrl, part, listener)
+                val digest = fetch(apkUrl, part, listener)
+                val expected = release.sha256
+                if (expected != null && !digest.equals(expected, ignoreCase = true)) error("Checksum mismatch")
                 if (!part.renameTo(apk)) {
                     part.copyTo(apk, overwrite = true)
                     part.delete()
@@ -67,14 +77,19 @@ class UpdateClient @JvmOverloads constructor(
         }
     }
 
-    private fun fetch(startUrl: String, out: File, listener: DownloadListener) {
+    /** Returns the lowercase hex SHA-256 of the downloaded bytes. */
+    private fun fetch(startUrl: String, out: File, listener: DownloadListener): String {
         var url = URL(startUrl)
+        if (apiUrl.startsWith("https://", ignoreCase = true)) {
+            require(url.protocol.equals("https", ignoreCase = true)) { "Refusing non-HTTPS APK URL" }
+        }
         var hops = 0
         while (true) {
             val conn = open(url, readTimeout = 30_000).apply { instanceFollowRedirects = false }
             try {
                 val code = conn.responseCode
-                if (code in 300..399 && hops++ < MAX_REDIRECTS) {
+                if (code in 300..399) {
+                    if (hops++ >= MAX_REDIRECTS) error("Too many redirects")
                     val location = conn.getHeaderField("Location") ?: error("Missing redirect Location")
                     val next = URL(url, location)
                     require(next.protocol.equals("https", ignoreCase = true)) { "Refusing non-HTTPS redirect" }
@@ -82,18 +97,21 @@ class UpdateClient @JvmOverloads constructor(
                     continue
                 }
                 if (code != 200) error("HTTP $code")
-                copy(conn, out, listener)
-                return
+                return copy(conn, out, listener)
             } finally {
                 conn.disconnect()
             }
         }
     }
 
-    private fun copy(conn: HttpURLConnection, out: File, listener: DownloadListener) {
+    private fun copy(conn: HttpURLConnection, out: File, listener: DownloadListener): String {
+        val sha = MessageDigest.getInstance("SHA-256")
         val total = conn.contentLengthLong
         var done = 0L
         var lastPercent = -1
+        if (total <= 0) {
+            callbacks.execute { listener.onProgress(0) }
+        }
         conn.inputStream.use { input ->
             out.outputStream().use { output ->
                 val buf = ByteArray(64 * 1024)
@@ -101,6 +119,7 @@ class UpdateClient @JvmOverloads constructor(
                     val n = input.read(buf)
                     if (n < 0) break
                     output.write(buf, 0, n)
+                    sha.update(buf, 0, n)
                     done += n
                     if (total > 0) {
                         val percent = ((done * 100) / total).toInt().coerceIn(0, 100)
@@ -112,13 +131,17 @@ class UpdateClient @JvmOverloads constructor(
                 }
             }
         }
+        if (total <= 0) {
+            callbacks.execute { listener.onProgress(100) }
+        }
+        return sha.digest().joinToString("") { "%02x".format(it) }
     }
 
     private fun fromApi(): Release? = runCatching {
         val conn = open(URL(apiUrl)).apply { setRequestProperty("Accept", "application/vnd.github+json") }
         try {
             if (conn.responseCode != 200) return null
-            ReleaseParsing.fromApiJson(conn.inputStream.bufferedReader().use { it.readText() })
+            ReleaseParsing.fromApiJson(conn.inputStream.bufferedReader().use { it.readText() }, apkPrefix)
         } finally {
             conn.disconnect()
         }

@@ -46,7 +46,10 @@ class CrashReporter @JvmOverloads constructor(
         installed = true
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            runCatching { crashFile.writeText(describe(thread.name, error, System.currentTimeMillis())) }
+            runCatching {
+                crashFile.parentFile?.mkdirs()
+                crashFile.writeText(describe(thread.name, error, System.currentTimeMillis()))
+            }
             previous?.uncaughtException(thread, error)
         }
     }
@@ -94,7 +97,11 @@ class CrashReporter @JvmOverloads constructor(
                 if (kind != null && report == null) report = exitReport(kind, exit, native)
             }
         }
-        if (report == null && !native.isNullOrBlank()) report = "Exception: Native crash\n\n$native"
+        if (report == null && !native.isNullOrBlank()) {
+            report = "Exception: Native crash\n\n$native"
+        } else if (report != null && !native.isNullOrBlank() && !report.contains(native)) {
+            report = "$report\n\nNative crash:\n$native"
+        }
         return report?.takeIf { it.isNotBlank() }?.let { clip(it, MAX_REPORT) } to seen
     }
 
@@ -147,7 +154,16 @@ class CrashReporter @JvmOverloads constructor(
 
     private fun newIssue(title: String, body: String): String {
         fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
-        return "https://github.com/$repo/issues/new?title=${enc(title)}&labels=bug&body=${enc(body)}"
+        val prefix = "https://github.com/$repo/issues/new?title=${enc(title)}&labels=bug&body="
+        val encodedBody = enc(body)
+        if (prefix.length + encodedBody.length <= MAX_URL_LENGTH) return prefix + encodedBody
+        var limit = body.length
+        while (limit > 128) {
+            limit = (limit * 3) / 4
+            val candidate = enc(clip(body, limit))
+            if (prefix.length + candidate.length <= MAX_URL_LENGTH) return prefix + candidate
+        }
+        return prefix + enc(clip(body, 128))
     }
 
     private fun takeText(file: File): String? {
@@ -159,6 +175,7 @@ class CrashReporter @JvmOverloads constructor(
         private const val MAX_REPORT = 6000
         private const val MAX_IN_URL = 3000
         private const val MAX_DIAGNOSTICS = 2500
+        private const val MAX_URL_LENGTH = 7500
 
         @JvmStatic
         fun deviceSummary(): String =

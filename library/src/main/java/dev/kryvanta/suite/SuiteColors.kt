@@ -21,5 +21,7 @@ object SuiteColors {
     const val Success = 0xFF22C55E.toInt()
     const val SuccessBg = 0x2222C55E
     const val Warn = 0xFFF59E0B.toInt()
+    const val WarnBg = 0x22F59E0B
     const val Error = 0xFFEF4444.toInt()
+    const val ErrorBg = 0x22EF4444
 }

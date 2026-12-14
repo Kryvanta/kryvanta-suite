@@ -19,5 +19,7 @@
     <color name="suite_success">#22C55E</color>
     <color name="suite_success_bg">#2222C55E</color>
     <color name="suite_warn">#F59E0B</color>
+    <color name="suite_warn_bg">#22F59E0B</color>
     <color name="suite_error">#EF4444</color>
+    <color name="suite_error_bg">#22EF4444</color>
 </resources>

@@ -43,8 +43,11 @@ class UpdateClientTest {
         override fun onFailed(reason: String) { failed = reason }
     }
 
-    private fun download(path: String, dir: File): Recorder =
-        Recorder().also { client().download(Release("0.3.19", tagPage, "$base$path"), dir, it) }
+    private fun download(path: String, dir: File, sha256: String? = null): Recorder =
+        Recorder().also { client().download(Release("0.3.19", tagPage, "$base$path", sha256), dir, it) }
+
+    private fun sha256(bytes: ByteArray) =
+        java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
     @Test
     fun apiSuccessReturnsRelease() {
@@ -88,6 +91,29 @@ class UpdateClientTest {
     }
 
     @Test
+    fun matchingChecksumIsAccepted() {
+        val bytes = ByteArray(4096) { it.toByte() }
+        route("/apk") { reply(200, bytes) }
+
+        val r = download("/apk", tmp.newFolder("updates"), sha256(bytes))
+
+        assertNull(r.failed)
+        assertArrayEquals(bytes, r.finished!!.readBytes())
+    }
+
+    @Test
+    fun checksumMismatchDeletesApk() {
+        route("/apk") { reply(200, ByteArray(4096) { 1 }) }
+        val dir = tmp.newFolder("updates")
+
+        val r = download("/apk", dir, "00".repeat(32))
+
+        assertEquals("Checksum mismatch", r.failed)
+        assertNull(r.finished)
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
+
+    @Test
     fun httpRedirectIsRefused() {
         route("/apk") { reply(302, headers = mapOf("Location" to "$base/plain")) }
         val dir = tmp.newFolder("updates")
@@ -107,5 +133,22 @@ class UpdateClientTest {
 
         assertEquals("HTTP 500", r.failed)
         assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
+
+    @Test
+    fun missingApkUrlReportsFailureViaListener() {
+        val r = Recorder()
+        client().download(Release("0.3.19", tagPage, null), tmp.newFolder("updates"), r)
+        assertEquals("Release 0.3.19 has no APK", r.failed)
+        assertNull(r.finished)
+    }
+
+    @Test
+    fun productionClientRefusesPlainHttpApkUrl() {
+        val prodClient = UpdateClient("Kryvanta/Olyvexis", "Olyvexis", "Olyvexis", direct, direct)
+        val r = Recorder()
+        prodClient.download(Release("0.3.19", tagPage, "http://example.com/app.apk"), tmp.newFolder("updates"), r)
+        assertEquals("Refusing non-HTTPS APK URL", r.failed)
+        assertNull(r.finished)
     }
 }

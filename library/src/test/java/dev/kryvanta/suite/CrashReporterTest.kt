@@ -70,6 +70,23 @@ class CrashReporterTest {
     }
 
     @Test
+    fun nativeCrashAppendedWhenBothCrashFilesExist() {
+        crashFile.writeText("Exception: JavaCrash")
+        nativeFile.writeText("pc 0xdeadbeef")
+        val (report, _) = reporter.reportFromFiles(exit(1000, CRASH), lastSeen = 500, now = 5000)
+        assertTrue(report!!.contains("Exception: JavaCrash"))
+        assertTrue(report.contains("pc 0xdeadbeef"))
+        assertFalse(crashFile.exists())
+        assertFalse(nativeFile.exists())
+    }
+
+    @Test
+    fun encodedIssueUrlStaysWithinLimit() {
+        val url = reporter.issueUrl("Exception: %&=?/\n" + "%&=?/\n".repeat(1200))
+        assertTrue(url.length <= 7500)
+    }
+
+    @Test
     fun oldExitIgnored() {
         assertEquals(null to null, reporter.reportFromFiles(exit(400, NATIVE), lastSeen = 500, now = 5000))
     }
